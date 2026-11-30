@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchain
-        run: sudo apt-get update && sudo apt-get install -y gcc binutils grub-common grub-pc-bin xorriso qemu-system-x86
+        run: sudo apt-get update && sudo apt-get install -y gcc binutils grub-common grub-pc-bin xorriso mtools qemu-system-x86
       - name: Compile and run smoke test
         run: make check smoke
       - name: Preserve diagnostics and ISO
