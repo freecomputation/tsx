@@ -12,6 +12,7 @@ SECTIONS {
     . = ALIGN(4096);
     .data : { *(.data .data.*) } :data
     .bss (NOLOAD) : { *(.bss .bss.*) *(COMMON) } :data
+    _kernel_end = .;
     ASSERT(. <= 2M, "bootstrap exceeds identity mapping")
     /DISCARD/ : { *(.eh_frame*) *(.comment) *(.note*) }
 }

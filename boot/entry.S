@@ -20,10 +20,22 @@ _start:
     movl $pdpt, %eax
     orl $3, %eax
     movl %eax, pml4
+    /* Four directories cover the entire 32-bit physical address range. */
     movl $pd, %eax
     orl $3, %eax
-    movl %eax, pdpt
-    movl $0x83, pd       /* identity map first 2 MiB */
+    xorl %ecx, %ecx
+2:  movl %eax, pdpt(,%ecx,8)
+    addl $4096, %eax
+    incl %ecx
+    cmpl $4, %ecx
+    jb 2b
+    xorl %ecx, %ecx
+    movl $0x83, %eax
+3:  movl %eax, pd(,%ecx,8)
+    addl $0x200000, %eax
+    incl %ecx
+    cmpl $2048, %ecx
+    jb 3b
     movl $pml4, %eax
     movl %eax, %cr3
     movl %cr4, %eax
@@ -53,6 +65,7 @@ long_entry:
     movw %ax, %gs
     leaq stack_top(%rip), %rsp
     xorq %rbp, %rbp
+    movl %ebx, %edi     /* Multiboot2 information physical address */
     call executive_main
 1:  cli
     hlt
@@ -71,7 +84,7 @@ gdt_ptr:
 .balign 4096
 pml4: .skip 4096
 pdpt: .skip 4096
-pd:   .skip 4096
+pd:   .skip 16384
 .balign 16
 stack_bottom: .skip 16384
 stack_top:

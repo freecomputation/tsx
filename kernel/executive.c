@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 #include <stdint.h>
 #include "arch/x86_64/interrupt.h"
+#include "mm/physical.h"
+extern char _kernel_end[];
 
 static inline void out8(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
@@ -49,13 +51,31 @@ void tsx_panic_exception(uint64_t vector,uint64_t error,uint64_t rip) {
     print("\n");
     for(;;) __asm__ volatile("hlt");
 }
-void executive_main(void) {
+void executive_main(uint32_t info_phys) {
     serial_init();
     for (unsigned i = 0; i < 80 * 25; ++i) vga[i] = 0x0720;
     print("TSX/200 - TIME-SHARING EXECUTIVE\n");
     print("EDITION 0 / BOOTSTRAP\n\n");
     print("BOOTSTRAP PROCESSOR: 64-BIT MODE\n");
     print("TSX: BOOT OK\n");
+    uint64_t info=info_phys;
+    size_t supplied=(size_t)(TSX_PHYS_LIMIT-info);
+    if(supplied>TSX_BOOTINFO_LIMIT) supplied=TSX_BOOTINFO_LIMIT;
+    if(!tsx_phys_init((const void *)(uintptr_t)info,supplied,info,(uintptr_t)_kernel_end)) {
+        print("TSX: MEMORY MAP REJECTED\n");
+        for(;;) __asm__ volatile("cli; hlt");
+    }
+    print("FREE PHYSICAL FRAMES: "); hex64(tsx_phys_free_count()); print("\n");
+    uint64_t frame=tsx_phys_alloc();
+    if(!frame) { print("TSX: FRAME ALLOCATION FAILED\n"); for(;;) __asm__ volatile("cli; hlt"); }
+    volatile uint64_t *mem=(volatile uint64_t *)(uintptr_t)frame;
+    mem[0]=UINT64_C(0x5453582f32303021);
+    mem[511]=~UINT64_C(0x5453582f32303021);
+    if(mem[0]!=UINT64_C(0x5453582f32303021) || mem[511]!=~UINT64_C(0x5453582f32303021)) {
+        print("TSX: FRAME TEST FAILED\n");
+        for(;;) __asm__ volatile("cli; hlt");
+    }
+    print("TSX: MEMORY OK\n");
     tsx_interrupt_init();
     __asm__ volatile("sti":::"memory");
     while(tsx_timer_ticks()<5) __asm__ volatile("hlt":::"memory");
