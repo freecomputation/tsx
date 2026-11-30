@@ -22,7 +22,7 @@ build/reservation.o: kernel/time/reservation.c kernel/time/reservation.h | build
 build/virtual.o: kernel/mm/virtual.c kernel/mm/virtual.h | build
 	$(CC) $(CFLAGS) -c -o $@ $<
 build/tsx.elf: build/entry.o build/executive.o build/interrupt.o build/isr.o build/physical.o build/virtual.o build/dispatch.o build/reservation.o boot/link.ld
-	$(LD) -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T boot/link.ld -o $@ build/entry.o build/executive.o build/interrupt.o build/isr.o build/physical.o build/dispatch.o build/reservation.o
+	$(LD) -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T boot/link.ld -o $@ $(filter %.o,$^)
 build/reservation-test: kernel/time/reservation.c kernel/time/reservation.h tests/reservation_test.c | build
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ kernel/time/reservation.c tests/reservation_test.c
 build/physical-test: kernel/mm/physical.c kernel/mm/physical.h tests/physical_test.c | build
@@ -39,7 +39,7 @@ iso: build/tsx.elf
 	printf 'set timeout=0\nset default=0\nterminal_output console\nset gfxpayload=text\nmenuentry "TSX/200" {\n  multiboot2 /boot/tsx.elf\n  boot\n}\n' > build/iso/boot/grub/grub.cfg
 	grub-mkrescue -o build/tsx.iso build/iso
 smoke: iso
-	@rc=0; timeout 12s qemu-system-x86_64 -cpu core2duo -m 128M -smp 2 -cdrom build/tsx.iso -display none -serial stdio -monitor none -no-reboot -d int,cpu_reset -D build/qemu-debug.log > build/serial.log 2>&1 || rc=$?; cat build/serial.log; if test $rc -ne 124; then echo "Unexpected QEMU exit: $rc"; tail -n 100 build/qemu-debug.log; exit 1; fi
+	@rc=0; timeout 12s qemu-system-x86_64 -cpu core2duo -m 128M -smp 2 -cdrom build/tsx.iso -display none -serial stdio -monitor none -no-reboot -d int,cpu_reset -D build/qemu-debug.log > build/serial.log 2>&1 || rc=$$?; head -c 4096 build/serial.log; if test $$rc -ne 124 || ! grep -Fq 'TSX: VM PROTECTION OK' build/serial.log || ! grep -Fq 'TSX: DISPATCH OK' build/serial.log || grep -Fq 'TSX: FATAL EXCEPTION' build/serial.log; then echo "QEMU smoke failure: exit $$rc"; tail -n 120 build/qemu-debug.log; objdump -d build/tsx.elf > build/disassembly.log; exit 1; fi
 	grep -F 'TSX: BOOT OK' build/serial.log
 	grep -F 'TSX: TIMER OK' build/serial.log
 	grep -F 'TSX: MEMORY OK' build/serial.log
