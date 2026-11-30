@@ -1,7 +1,7 @@
 CC = gcc
 LD = ld
 CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mno-sse -mno-mmx -msoft-float
-.PHONY: all check iso smoke clean
+.PHONY: all check test iso smoke clean
 all: build/tsx.elf
 build:
 	mkdir -p build
@@ -11,7 +11,11 @@ build/executive.o: kernel/executive.c | build
 	$(CC) $(CFLAGS) -c -o $@ $<
 build/tsx.elf: build/entry.o build/executive.o boot/link.ld
 	$(LD) -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T boot/link.ld -o $@ build/entry.o build/executive.o
-check: build/tsx.elf
+build/reservation-test: kernel/time/reservation.c kernel/time/reservation.h tests/reservation_test.c | build
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ kernel/time/reservation.c tests/reservation_test.c
+test: build/reservation-test
+	./build/reservation-test
+check: build/tsx.elf test
 	python3 tests/check_elf.py
 iso: build/tsx.elf
 	grub-file --is-x86-multiboot2 $<
