@@ -7,16 +7,20 @@ build:
 	mkdir -p build
 build/entry.o: boot/entry.S | build
 	$(CC) -m64 -c -o $@ $<
-build/executive.o: kernel/executive.c kernel/arch/x86_64/interrupt.h kernel/mm/physical.h | build
+build/executive.o: kernel/executive.c kernel/arch/x86_64/interrupt.h kernel/mm/physical.h kernel/time/dispatch.h | build
 	$(CC) $(CFLAGS) -c -o $@ $<
-build/interrupt.o: kernel/arch/x86_64/interrupt.c kernel/arch/x86_64/interrupt.h | build
+build/interrupt.o: kernel/arch/x86_64/interrupt.c kernel/arch/x86_64/interrupt.h kernel/time/dispatch.h | build
 	$(CC) $(CFLAGS) -c -o $@ $<
 build/isr.o: kernel/arch/x86_64/interrupt.S | build
 	$(CC) -m64 -c -o $@ $<
 build/physical.o: kernel/mm/physical.c kernel/mm/physical.h | build
 	$(CC) $(CFLAGS) -c -o $@ $<
-build/tsx.elf: build/entry.o build/executive.o build/interrupt.o build/isr.o build/physical.o boot/link.ld
-	$(LD) -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T boot/link.ld -o $@ build/entry.o build/executive.o build/interrupt.o build/isr.o build/physical.o
+build/dispatch.o: kernel/time/dispatch.c kernel/time/dispatch.h kernel/time/reservation.h | build
+	$(CC) $(CFLAGS) -c -o $@ $<
+build/reservation.o: kernel/time/reservation.c kernel/time/reservation.h | build
+	$(CC) $(CFLAGS) -c -o $@ $<
+build/tsx.elf: build/entry.o build/executive.o build/interrupt.o build/isr.o build/physical.o build/dispatch.o build/reservation.o boot/link.ld
+	$(LD) -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T boot/link.ld -o $@ build/entry.o build/executive.o build/interrupt.o build/isr.o build/physical.o build/dispatch.o build/reservation.o
 build/reservation-test: kernel/time/reservation.c kernel/time/reservation.h tests/reservation_test.c | build
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ kernel/time/reservation.c tests/reservation_test.c
 build/physical-test: kernel/mm/physical.c kernel/mm/physical.h tests/physical_test.c | build
@@ -37,6 +41,7 @@ smoke: iso
 	grep -F 'TSX: BOOT OK' build/serial.log
 	grep -F 'TSX: TIMER OK' build/serial.log
 	grep -F 'TSX: MEMORY OK' build/serial.log
+	grep -F 'TSX: DISPATCH OK' build/serial.log
 	! grep -F 'TSX: FATAL EXCEPTION' build/serial.log
 clean:
 	rm -rf build

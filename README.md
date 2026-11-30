@@ -4,7 +4,7 @@ An independent experimental operating system for the ThinkPad X200, investigatin
 
 ## Edition 0: bootstrap
 
-The initial executive enters x86-64 long mode from a Multiboot2 loader, installs an initial identity mapping and GDT, and emits diagnostics over VGA text and COM1. It installs exception vectors, checks legacy PIT interrupts, and attempts physical memory discovery. A host-side temporal reservation model is tested separately; no computation context is dispatched. It is not a beta, installer, or multi-core executive.
+The initial executive enters x86-64 long mode from a Multiboot2 loader, installs an initial identity mapping and GDT, and emits diagnostics over VGA text and COM1. It installs exception vectors, checks legacy PIT interrupts, and attempts physical memory discovery. A temporal reservation model is host-tested and drives a boot-time preemptive dispatch demonstration with two independent kernel stacks. This is not yet protected user-space execution. It is not a beta, installer, or multi-core executive.
 
 Build on an x86-64 Linux development host with GNU GCC and binutils:
 

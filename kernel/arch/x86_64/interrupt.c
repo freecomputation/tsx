@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 #include "interrupt.h"
+#include "../../time/dispatch.h"
 #include <stdint.h>
 
 struct __attribute__((packed)) gate {
@@ -51,9 +52,10 @@ void tsx_interrupt_init(void) {
     ticks=0;
     pic_write(0x21,0xfe); /* IRQ0 only */
 }
-void tsx_timer_irq(void) {
+struct tsx_irq_frame *tsx_timer_irq(struct tsx_irq_frame *frame) {
     ++ticks;
     out8(0x20,0x20);
+    return tsx_dispatch_tick(frame);
 }
 uint64_t tsx_timer_ticks(void) { return ticks; }
 void tsx_exception(uint64_t vector, uint64_t error, uint64_t rip) {

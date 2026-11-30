@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "arch/x86_64/interrupt.h"
 #include "mm/physical.h"
+#include "time/dispatch.h"
 extern char _kernel_end[];
 
 static inline void out8(uint16_t port, uint8_t value) {
@@ -81,9 +82,21 @@ void executive_main(uint32_t info_phys) {
         for(;;) __asm__ volatile("cli; hlt");
     }
     print("TSX: MEMORY OK\n");
+    if(!tsx_dispatch_start()) {
+        print("TSX: DISPATCH INITIALIZATION FAILED\n");
+        for(;;) __asm__ volatile("cli; hlt");
+    }
     __asm__ volatile("sti":::"memory");
     while(tsx_timer_ticks()<5) __asm__ volatile("hlt":::"memory");
     print("TSX: TIMER OK\n");
-    print("EXECUTIVE IDLE - NO CONTEXT DISPATCH YET\n");
+    while(!tsx_dispatch_done()) __asm__ volatile("hlt":::"memory");
+    if(!tsx_dispatch_valid()) {
+        print("TSX: DISPATCH TEST FAILED\n");
+        for(;;) __asm__ volatile("cli; hlt");
+    }
+    print("COMPUTATION A ITERATIONS: "); hex64(tsx_dispatch_count(0)); print("\n");
+    print("COMPUTATION B ITERATIONS: "); hex64(tsx_dispatch_count(1)); print("\n");
+    print("TSX: DISPATCH OK\n");
+    print("EXECUTIVE IDLE - KERNEL CONTEXTS ONLY\n");
     for (;;) __asm__ volatile ("hlt":::"memory");
 }
