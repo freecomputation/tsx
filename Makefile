@@ -33,7 +33,7 @@ iso: build/tsx.elf
 	printf 'set timeout=0\nset default=0\nterminal_output console\nset gfxpayload=text\nmenuentry "TSX/200" {\n  multiboot2 /boot/tsx.elf\n  boot\n}\n' > build/iso/boot/grub/grub.cfg
 	grub-mkrescue -o build/tsx.iso build/iso
 smoke: iso
-	@rc=0; timeout 12s qemu-system-x86_64 -m 128M -smp 2 -cdrom build/tsx.iso -display none -serial stdio -monitor none -no-reboot > build/serial.log 2>&1 || rc=$$?; test $$rc -eq 124
+	@rc=0; timeout 12s qemu-system-x86_64 -m 128M -smp 2 -cdrom build/tsx.iso -display none -serial stdio -monitor none -no-reboot -d int,cpu_reset -D build/qemu-debug.log > build/serial.log 2>&1 || rc=$?; cat build/serial.log; if test $rc -ne 124; then echo "Unexpected QEMU exit: $rc"; tail -n 100 build/qemu-debug.log; exit 1; fi
 	grep -F 'TSX: BOOT OK' build/serial.log
 	grep -F 'TSX: TIMER OK' build/serial.log
 	grep -F 'TSX: MEMORY OK' build/serial.log

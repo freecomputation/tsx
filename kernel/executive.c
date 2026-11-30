@@ -58,6 +58,8 @@ void executive_main(uint32_t info_phys) {
     print("EDITION 0 / BOOTSTRAP\n\n");
     print("BOOTSTRAP PROCESSOR: 64-BIT MODE\n");
     print("TSX: BOOT OK\n");
+    tsx_interrupt_init();
+    print("BOOT INFO ADDRESS: "); hex64(info_phys); print("\n");
     uint64_t info=info_phys;
     size_t supplied=(size_t)(TSX_PHYS_LIMIT-info);
     if(supplied>TSX_BOOTINFO_LIMIT) supplied=TSX_BOOTINFO_LIMIT;
@@ -76,7 +78,6 @@ void executive_main(uint32_t info_phys) {
         for(;;) __asm__ volatile("cli; hlt");
     }
     print("TSX: MEMORY OK\n");
-    tsx_interrupt_init();
     __asm__ volatile("sti":::"memory");
     while(tsx_timer_ticks()<5) __asm__ volatile("hlt":::"memory");
     print("TSX: TIMER OK\n");

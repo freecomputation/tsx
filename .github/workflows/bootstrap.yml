@@ -20,4 +20,5 @@ jobs:
             build/tsx.elf
             build/tsx.iso
             build/serial.log
+            build/qemu-debug.log
           if-no-files-found: warn

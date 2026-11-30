@@ -31,7 +31,7 @@ static void range(uint64_t start,uint64_t length,bool free) {
 }
 bool tsx_phys_init(const void *info,size_t supplied,uint64_t info_phys,uint64_t kernel_end) {
     reset();
-    if(!info || supplied<16 || info_phys<0x100000 || (info_phys&7) ||
+    if(!info || supplied<16 || info_phys==0 || (info_phys&7) ||
        info_phys>=TSX_PHYS_LIMIT || kernel_end<0x100000 || kernel_end>TSX_PHYS_LIMIT) return false;
     const uint8_t *p=info;
     uint32_t total=read32(p);
