@@ -84,6 +84,8 @@ gdt_ptr:
 .balign 4096
 pml4: .skip 4096
 pdpt: .skip 4096
+.global tsx_boot_pd
+tsx_boot_pd:
 pd:   .skip 16384
 .balign 16
 stack_bottom: .skip 16384

@@ -6,10 +6,17 @@ PHDRS {
 }
 SECTIONS {
     . = 1M;
+    _kernel_start = .;
     .multiboot : { KEEP(*(.multiboot)) } :text
+    . = ALIGN(4096);
+    _text_start = .;
     .text : { *(.text.boot) *(.text .text.*) } :text
+    . = ALIGN(4096);
+    _text_end = .;
+    _rodata_start = .;
     .rodata : { *(.rodata .rodata.*) } :text
     . = ALIGN(4096);
+    _rodata_end = .;
     .data : { *(.data .data.*) } :data
     .bss (NOLOAD) : { *(.bss .bss.*) *(COMMON) } :data
     _kernel_end = .;

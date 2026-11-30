@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "arch/x86_64/interrupt.h"
 #include "mm/physical.h"
+#include "mm/virtual.h"
 #include "time/dispatch.h"
 extern char _kernel_end[];
 
@@ -82,6 +83,11 @@ void executive_main(uint32_t info_phys) {
         for(;;) __asm__ volatile("cli; hlt");
     }
     print("TSX: MEMORY OK\n");
+    if(!tsx_vm_protect_kernel()) {
+        print("TSX: VM PROTECTION FAILED\n");
+        for(;;) __asm__ volatile("cli; hlt");
+    }
+    print("TSX: VM PROTECTION OK\n");
     if(!tsx_dispatch_start()) {
         print("TSX: DISPATCH INITIALIZATION FAILED\n");
         for(;;) __asm__ volatile("cli; hlt");
