@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 #include <stdint.h>
+#include "arch/x86_64/interrupt.h"
 
 static inline void out8(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
@@ -32,6 +33,22 @@ static void print(const char *s) {
         }
     }
 }
+static void hex64(uint64_t n) {
+    const char digits[]="0123456789abcdef";
+    char s[17];
+    for(unsigned i=0;i<16;++i) s[i]=digits[(n>>(60-4*i))&15u];
+    s[16]=0;
+    print(s);
+}
+__attribute__((noreturn))
+void tsx_panic_exception(uint64_t vector,uint64_t error,uint64_t rip) {
+    __asm__ volatile("cli":::"memory");
+    print("\nTSX: FATAL EXCEPTION vector="); hex64(vector);
+    print(" error="); hex64(error);
+    print(" rip="); hex64(rip);
+    print("\n");
+    for(;;) __asm__ volatile("hlt");
+}
 void executive_main(void) {
     serial_init();
     for (unsigned i = 0; i < 80 * 25; ++i) vga[i] = 0x0720;
@@ -39,6 +56,10 @@ void executive_main(void) {
     print("EDITION 0 / BOOTSTRAP\n\n");
     print("BOOTSTRAP PROCESSOR: 64-BIT MODE\n");
     print("TSX: BOOT OK\n");
-    print("EXECUTIVE HALTED - NO SCHEDULER YET\n");
-    for (;;) __asm__ volatile ("cli; hlt");
+    tsx_interrupt_init();
+    __asm__ volatile("sti":::"memory");
+    while(tsx_timer_ticks()<5) __asm__ volatile("hlt":::"memory");
+    print("TSX: TIMER OK\n");
+    print("EXECUTIVE IDLE - NO CONTEXT DISPATCH YET\n");
+    for (;;) __asm__ volatile ("hlt":::"memory");
 }

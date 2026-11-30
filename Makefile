@@ -7,10 +7,14 @@ build:
 	mkdir -p build
 build/entry.o: boot/entry.S | build
 	$(CC) -m64 -c -o $@ $<
-build/executive.o: kernel/executive.c | build
+build/executive.o: kernel/executive.c kernel/arch/x86_64/interrupt.h | build
 	$(CC) $(CFLAGS) -c -o $@ $<
-build/tsx.elf: build/entry.o build/executive.o boot/link.ld
-	$(LD) -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T boot/link.ld -o $@ build/entry.o build/executive.o
+build/interrupt.o: kernel/arch/x86_64/interrupt.c kernel/arch/x86_64/interrupt.h | build
+	$(CC) $(CFLAGS) -c -o $@ $<
+build/isr.o: kernel/arch/x86_64/interrupt.S | build
+	$(CC) -m64 -c -o $@ $<
+build/tsx.elf: build/entry.o build/executive.o build/interrupt.o build/isr.o boot/link.ld
+	$(LD) -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T boot/link.ld -o $@ build/entry.o build/executive.o build/interrupt.o build/isr.o
 build/reservation-test: kernel/time/reservation.c kernel/time/reservation.h tests/reservation_test.c | build
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ kernel/time/reservation.c tests/reservation_test.c
 test: build/reservation-test
@@ -26,5 +30,7 @@ iso: build/tsx.elf
 smoke: iso
 	@rc=0; timeout 12s qemu-system-x86_64 -m 128M -smp 2 -cdrom build/tsx.iso -display none -serial stdio -monitor none -no-reboot > build/serial.log 2>&1 || rc=$$?; test $$rc -eq 124
 	grep -F 'TSX: BOOT OK' build/serial.log
+	grep -F 'TSX: TIMER OK' build/serial.log
+	! grep -F 'TSX: FATAL EXCEPTION' build/serial.log
 clean:
 	rm -rf build
