@@ -1,0 +1,26 @@
+CC = gcc
+LD = ld
+CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mno-sse -mno-mmx -msoft-float
+.PHONY: all check iso smoke clean
+all: build/tsx.elf
+build:
+	mkdir -p build
+build/entry.o: boot/entry.S | build
+	$(CC) -m64 -c -o $@ $<
+build/executive.o: kernel/executive.c | build
+	$(CC) $(CFLAGS) -c -o $@ $<
+build/tsx.elf: build/entry.o build/executive.o boot/link.ld
+	$(LD) -m elf_x86_64 -nostdlib -z max-page-size=0x1000 -T boot/link.ld -o $@ build/entry.o build/executive.o
+check: build/tsx.elf
+	python3 tests/check_elf.py
+iso: build/tsx.elf
+	grub-file --is-x86-multiboot2 $<
+	mkdir -p build/iso/boot/grub
+	cp $< build/iso/boot/tsx.elf
+	printf 'set timeout=0\nset default=0\nterminal_output console\nset gfxpayload=text\nmenuentry "TSX/200" {\n  multiboot2 /boot/tsx.elf\n  boot\n}\n' > build/iso/boot/grub/grub.cfg
+	grub-mkrescue -o build/tsx.iso build/iso
+smoke: iso
+	@rc=0; timeout 12s qemu-system-x86_64 -m 128M -smp 2 -cdrom build/tsx.iso -display none -serial stdio -monitor none -no-reboot > build/serial.log 2>&1 || rc=$$?; test $$rc -eq 124
+	grep -F 'TSX: BOOT OK' build/serial.log
+clean:
+	rm -rf build
