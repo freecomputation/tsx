@@ -36,15 +36,18 @@ static void print(const char *s) {
     }
 }
 static void hex64(uint64_t n) {
-    const char digits[]="0123456789abcdef";
+    static const char digits[]="0123456789abcdef";
     char s[17];
     for(unsigned i=0;i<16;++i) s[i]=digits[(n>>(60-4*i))&15u];
     s[16]=0;
     print(s);
 }
+static volatile unsigned panicking;
 __attribute__((noreturn))
 void tsx_panic_exception(uint64_t vector,uint64_t error,uint64_t rip) {
     __asm__ volatile("cli":::"memory");
+    if(panicking) for(;;) __asm__ volatile("hlt");
+    panicking=1;
     print("\nTSX: FATAL EXCEPTION vector="); hex64(vector);
     print(" error="); hex64(error);
     print(" rip="); hex64(rip);

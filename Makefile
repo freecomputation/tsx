@@ -1,6 +1,6 @@
 CC = gcc
 LD = ld
-CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mno-sse -mno-mmx -msoft-float
+CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -march=x86-64 -mtune=core2 -m64 -mno-red-zone -mno-sse -mno-mmx -msoft-float
 .PHONY: all check test iso smoke clean
 all: build/tsx.elf
 build:
@@ -33,7 +33,7 @@ iso: build/tsx.elf
 	printf 'set timeout=0\nset default=0\nterminal_output console\nset gfxpayload=text\nmenuentry "TSX/200" {\n  multiboot2 /boot/tsx.elf\n  boot\n}\n' > build/iso/boot/grub/grub.cfg
 	grub-mkrescue -o build/tsx.iso build/iso
 smoke: iso
-	@rc=0; timeout 12s qemu-system-x86_64 -m 128M -smp 2 -cdrom build/tsx.iso -display none -serial stdio -monitor none -no-reboot -d int,cpu_reset -D build/qemu-debug.log > build/serial.log 2>&1 || rc=$?; cat build/serial.log; if test $rc -ne 124; then echo "Unexpected QEMU exit: $rc"; tail -n 100 build/qemu-debug.log; exit 1; fi
+	@rc=0; timeout 12s qemu-system-x86_64 -cpu core2duo -m 128M -smp 2 -cdrom build/tsx.iso -display none -serial stdio -monitor none -no-reboot -d int,cpu_reset -D build/qemu-debug.log > build/serial.log 2>&1 || rc=$?; cat build/serial.log; if test $rc -ne 124; then echo "Unexpected QEMU exit: $rc"; tail -n 100 build/qemu-debug.log; exit 1; fi
 	grep -F 'TSX: BOOT OK' build/serial.log
 	grep -F 'TSX: TIMER OK' build/serial.log
 	grep -F 'TSX: MEMORY OK' build/serial.log
